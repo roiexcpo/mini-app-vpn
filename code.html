@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>ILYiN VPN</title>
+<style>
+  :root{
+    --bg0:#0a0514; --bg1:#120a24; --purple:#7b2ff7; --magenta:#e63cf0; --blue:#4facfe;
+    --glass:rgba(255,255,255,.07); --glass-br:rgba(255,255,255,.14);
+    --text:#f3f1fa; --muted:#b9b2cf; --accent:#ffffff;
+    --radius:22px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0; font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Inter',system-ui,sans-serif;
+    background:
+      radial-gradient(120% 90% at 85% -10%, rgba(230,60,240,.55), transparent 60%),
+      radial-gradient(130% 100% at -10% 15%, rgba(123,47,247,.5), transparent 55%),
+      radial-gradient(140% 120% at 100% 100%, rgba(79,172,254,.25), transparent 50%),
+      linear-gradient(180deg, var(--bg0), var(--bg1) 60%, #070310);
+    color:var(--text); min-height:100%; overflow-x:hidden; position:relative;
+  }
+  body::before{
+    content:''; position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.05;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .app{position:relative; z-index:1; max-width:480px; margin:0 auto; min-height:100vh; padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);}
+  .screen{display:none; padding:18px 20px 28px; min-height:100vh; flex-direction:column; animation:fadeIn .35s ease;}
+  .screen.active{display:flex;}
+  @keyframes fadeIn{from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;}}
+
+  .topbar{display:flex; align-items:center; justify-content:space-between; padding:6px 2px 10px;}
+  .iconbtn{
+    width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    background:var(--glass); border:1px solid var(--glass-br); backdrop-filter:blur(14px);
+    color:var(--text); font-size:18px; cursor:pointer;
+  }
+  .iconbtn svg{width:16px; height:16px;}
+
+  .logo3d{
+    width:92px; height:92px; border-radius:26px; margin:10px auto 18px; position:relative;
+    background:linear-gradient(145deg,#c084fc,#7b2ff7 45%,#4a1fb8 80%, #2a0e73);
+    box-shadow:0 10px 30px rgba(123,47,247,.55), inset 0 2px 4px rgba(255,255,255,.5), inset 0 -8px 14px rgba(0,0,0,.35);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .logo3d::after{
+    content:''; position:absolute; top:6px; left:10px; width:40%; height:30%; border-radius:50%;
+    background:rgba(255,255,255,.35); filter:blur(6px);
+  }
+  .logo3d span{
+    font-size:46px; font-weight:800; color:#fff; font-family:'SF Pro Display',Inter,sans-serif;
+    text-shadow:0 2px 0 rgba(0,0,0,.25), 0 0 18px rgba(255,255,255,.5);
+  }
+  .logo-sm{width:46px; height:46px; border-radius:14px; margin:0;}
+  .logo-sm span{font-size:24px;}
+
+  h1{font-size:28px; font-weight:800; line-height:1.15; margin:0 0 8px; letter-spacing:-.2px;}
+  h1 .grad{background:linear-gradient(90deg,#f0a6ff,#b388ff); -webkit-background-clip:text; background-clip:text; color:transparent;}
+  .subtitle{color:var(--muted); font-size:15px; line-height:1.5; margin:0 0 20px;}
+  .center{text-align:center;}
+
+  .card{
+    background:var(--glass); border:1px solid var(--glass-br); border-radius:var(--radius);
+    backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+    box-shadow:0 8px 32px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.08);
+    padding:18px; margin-bottom:14px; position:relative; overflow:hidden;
+  }
+  .card::before{
+    content:''; position:absolute; inset:0; background:linear-gradient(120deg, rgba(255,255,255,.1), transparent 40%);
+    pointer-events:none;
+  }
+
+  .plan{
+    display:flex; justify-content:space-between; align-items:center; cursor:pointer;
+    border:1.5px solid var(--glass-br); border-radius:18px; padding:14px 16px; margin-bottom:12px;
+    background:rgba(255,255,255,.05); backdrop-filter:blur(14px); position:relative; transition:.2s;
+  }
+  .plan.selected{border-color:#e4a6ff; background:rgba(230,60,240,.14); box-shadow:0 0 0 1px rgba(230,60,240,.5), 0 0 24px rgba(230,60,240,.25);}
+  .plan .badge{
+    position:absolute; top:-10px; right:14px; background:linear-gradient(90deg,#e63cf0,#7b2ff7); color:#fff;
+    font-size:11px; font-weight:700; padding:4px 10px; border-radius:20px; box-shadow:0 4px 10px rgba(230,60,240,.4);
+  }
+  .plan .months{font-weight:700; font-size:16px;}
+  .plan .old{color:#8a8398; text-decoration:line-through; font-size:13px; margin-right:6px;}
+  .plan .price{font-weight:800; font-size:18px;}
+  .plan .per{color:var(--muted); font-size:12px; font-weight:500;}
+
+  .btn{
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    width:100%; border:none; border-radius:18px; padding:17px 20px; font-size:16px; font-weight:700;
+    cursor:pointer; transition:transform .15s, box-shadow .2s; font-family:inherit;
+  }
+  .btn:active{transform:scale(.97);}
+  .btn-primary{
+    background:linear-gradient(90deg,#ffffff,#f1e6ff); color:#2a0e55;
+    box-shadow:0 8px 24px rgba(230,60,240,.35), 0 2px 8px rgba(0,0,0,.2);
+  }
+  .btn-accent{
+    background:linear-gradient(90deg,#8ad7ff,#c9a6ff); color:#1a0b3d;
+    box-shadow:0 8px 24px rgba(123,47,247,.35);
+  }
+  .btn-glass{
+    background:var(--glass); color:var(--text); border:1px solid var(--glass-br); backdrop-filter:blur(14px);
+  }
+  .btn-outline{
+    background:transparent; color:var(--text); border:1.5px solid var(--glass-br);
+  }
+  .btn-sm{padding:13px 16px; font-size:14px;}
+  .btn-row{display:flex; gap:10px;}
+  .btn-row .btn{flex:1;}
+  .link-muted{color:var(--muted); text-align:center; font-size:13px; margin-top:12px; text-decoration:none; display:block;}
+
+  .spacer{flex:1;}
+  .foot-note{text-align:center; color:var(--muted); font-size:12px; margin-top:10px; line-height:1.5;}
+  .foot-note b{color:var(--text);}
+
+  .badge-pill{
+    display:inline-flex; align-items:center; gap:6px; background:rgba(123,47,247,.18); color:#e4c9ff;
+    border:1px solid rgba(230,60,240,.35); font-size:12px; font-weight:600; padding:6px 12px; border-radius:20px;
+    margin-bottom:14px; width:fit-content;
+  }
+
+  .pay-row{
+    display:flex; align-items:center; justify-content:space-between; padding:16px 18px; border-radius:18px;
+    background:rgba(255,255,255,.06); border:1px solid var(--glass-br); margin-bottom:10px; cursor:pointer;
+  }
+  .pay-row .icons{display:flex; gap:6px; align-items:center; font-weight:700; font-size:13px;}
+  .pay-row .chev{color:var(--muted);}
+
+  .app-pick{
+    display:flex; align-items:center; gap:14px; padding:16px; border-radius:18px;
+    background:rgba(255,255,255,.95); color:#140a2b; margin-bottom:12px; cursor:pointer; font-weight:700; font-size:15px;
+  }
+  .app-pick .ic{
+    width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center;
+    color:#fff; font-weight:800; font-size:15px; flex-shrink:0;
+  }
+  .ic-happ{background:linear-gradient(145deg,#5b2fe0,#2a0e73);}
+  .ic-incy{background:linear-gradient(145deg,#4facfe,#1a4fb8);}
+
+  .key-box{
+    display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 16px;
+    border-radius:16px; background:rgba(255,255,255,.06); border:1px solid var(--glass-br);
+    font-size:13px; color:#cdbfff; word-break:break-all; cursor:pointer; margin-top:14px;
+  }
+  .key-box .copy{flex-shrink:0; color:var(--muted); font-size:18px;}
+
+  .toast{
+    position:fixed; bottom:30px; left:50%; transform:translateX(-50%) translateY(20px); opacity:0;
+    background:rgba(20,10,40,.9); border:1px solid var(--glass-br); color:#fff; padding:12px 20px;
+    border-radius:16px; font-size:14px; font-weight:600; backdrop-filter:blur(14px); z-index:999; transition:.25s;
+    box-shadow:0 10px 30px rgba(0,0,0,.4);
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  .stat-row{display:flex; justify-content:space-between; align-items:center; padding:12px 0;}
+  .stat-row + .stat-row{border-top:1px solid var(--glass-br);}
+  .stat-label{color:var(--muted); font-size:13px;}
+  .stat-value{font-weight:700; font-size:15px;}
+  .divider{height:1px; background:var(--glass-br); margin:4px 0 14px;}
+
+  .list-item{
+    display:flex; justify-content:space-between; align-items:center; padding:14px 0; border-bottom:1px solid var(--glass-br);
+  }
+  .list-item:last-child{border-bottom:none;}
+  .list-item .l-title{font-weight:600; font-size:14px;}
+  .list-item .l-sub{color:var(--muted); font-size:12px; margin-top:2px;}
+  .status-dot{display:inline-block; width:7px; height:7px; border-radius:50%; background:#6be8a8; margin-right:6px; box-shadow:0 0 8px #6be8a8;}
+
+  .input-field{
+    width:100%; padding:16px; border-radius:16px; background:rgba(255,255,255,.06); border:1.5px solid var(--glass-br);
+    color:var(--text); font-size:15px; margin-bottom:6px; font-family:inherit;
+  }
+  .input-field::placeholder{color:var(--muted);}
+  .input-field:focus{outline:none; border-color:#c9a6ff;}
+  .err-text{color:#ff9bd6; font-size:12px; margin:0 0 14px 4px; display:none;}
+
+  .progress-dots{display:flex; gap:6px; justify-content:center; margin:6px 0 20px;}
+  .progress-dots span{width:6px; height:6px; border-radius:50%; background:var(--glass-br);}
+  .progress-dots span.on{background:linear-gradient(90deg,#e63cf0,#7b2ff7); width:18px; border-radius:4px;}
+
+  .spin{
+    width:20px; height:20px; border-radius:50%; border:2.5px solid rgba(123,47,247,.25); border-top-color:#7b2ff7;
+    animation:spin .8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  .section-title{font-size:13px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; margin:18px 0 10px 2px;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ЭКРАН 1: ТАРИФЫ -->
+  <section class="screen active" id="screen-plans">
+    <div class="topbar">
+      <div class="iconbtn" onclick="closeApp()">✕</div>
+      <div class="iconbtn" onclick="go('screen-account')">⋯</div>
+    </div>
+    <div class="center">
+      <h1><span class="grad">VPN, который</span><br>не придётся менять</h1>
+      <p class="subtitle">Все тарифы — 2 устройства</p>
+      <div class="logo3d"><span>I</span></div>
+    </div>
+
+    <div class="plan selected" data-plan="12" data-price="1990" data-pm="165" onclick="selectPlan(this)">
+      <span class="badge">+12 ключей</span>
+      <div>
+        <div class="months">12 месяцев</div>
+        <div><span class="old">2989₽</span><span class="price">1990₽</span></div>
+      </div>
+      <div style="text-align:right">
+        <div class="price">165₽</div>
+        <div class="per">/месяц</div>
+      </div>
+    </div>
+
+    <div class="plan" data-plan="6" data-price="1190" data-pm="198" onclick="selectPlan(this)">
+      <span class="badge">+6 ключей</span>
+      <div>
+        <div class="months">6 месяцев</div>
+        <div><span class="old">1494₽</span><span class="price">1190₽</span></div>
+      </div>
+      <div style="text-align:right">
+        <div class="price">198₽</div>
+        <div class="per">/месяц</div>
+      </div>
+    </div>
+
+    <div class="plan" data-plan="1" data-price="249" data-pm="249" onclick="selectPlan(this)">
+      <span class="badge">+1 ключ</span>
+      <div>
+        <div class="months">1 месяц</div>
+        <div><span class="price">249₽</span></div>
+      </div>
+      <div style="text-align:right">
+        <div class="price">249₽</div>
+        <div class="per">/месяц</div>
+      </div>
+    </div>
+
+    <div class="spacer"></div>
+
+    <div class="foot-note" style="margin-bottom:10px;">✅ Можно отменить в любое время</div>
+    <button class="btn btn-primary" onclick="startTrial()">Подключить за 10₽</button>
+    <button class="btn btn-glass" style="margin-top:10px;" onclick="goToPayment(false)">Оформить сразу без пробного периода</button>
+    <div class="foot-note">После оплаты — +1 ключ<br>Через 3 дня — <b id="plans-upsell-text">1190₽ за 6 месяцев + 6 ключей</b></div>
+  </section>
+
+  <!-- ЭКРАН 2: ОПЛАТА -->
+  <section class="screen" id="screen-payment">
+    <div class="topbar">
+      <div class="iconbtn" onclick="go('screen-plans')">‹</div>
+      <div class="iconbtn" onclick="closeApp()">✕</div>
+    </div>
+    <h1 style="font-size:22px;">Оплата подписки</h1>
+    <p class="subtitle" id="pay-summary">3 дня пробного периода — 10₽</p>
+
+    <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+      <div style="font-weight:700;">I VPN</div>
+      <div style="background:rgba(123,47,247,.25); border:1px solid rgba(230,60,240,.3); padding:4px 10px; border-radius:10px; font-size:12px; font-weight:700;">RUB</div>
+    </div>
+
+    <div class="section-title">Способ оплаты</div>
+    <div class="pay-row" onclick="payNow()">
+      <div class="icons">💳 СБП / МИР</div>
+      <div class="chev" id="pay-amount">Оплатить 10₽</div>
+    </div>
+    <div class="pay-row" onclick="go('screen-foreign-card')">
+      <div>
+        <div style="font-weight:700; font-size:14px;">Карта не из России</div>
+        <div style="color:var(--muted); font-size:12px; margin-top:2px;">Visa / Mastercard</div>
+      </div>
+      <div class="chev">›</div>
+    </div>
+
+    <div class="spacer"></div>
+    <div class="foot-note">
+      Оплачивая подписку, ты соглашаешься с офертой, политикой конфиденциальности,<br>
+      правилами пользования и обработкой персональных данных.<br><br>
+      Отменить подписку можно в любой момент
+    </div>
+  </section>
+
+  <!-- ЭКРАН 2b: ИНОСТРАННАЯ КАРТА -->
+  <section class="screen" id="screen-foreign-card">
+    <div class="topbar">
+      <div class="iconbtn" onclick="go('screen-payment')">‹</div>
+      <div class="iconbtn" onclick="closeApp()">✕</div>
+    </div>
+    <h1 style="font-size:22px;">Оплата зарубежной картой</h1>
+    <p class="subtitle">Visa и Mastercard, списание в USD по курсу банка.</p>
+    <div class="card">
+      <input class="input-field" placeholder="Номер карты">
+      <div style="display:flex; gap:10px;">
+        <input class="input-field" placeholder="MM / YY" style="flex:1;">
+        <input class="input-field" placeholder="CVC" style="flex:1;">
+      </div>
+      <input class="input-field" placeholder="Имя держателя карты">
+    </div>
+    <div class="spacer"></div>
+    <button class="btn btn-primary" onclick="payNow()">Оплатить картой</button>
+  </section>
+
+  <!-- ЭКРАН 3: АКТИВАЦИЯ -->
+  <section class="screen" id="screen-activated">
+    <div class="topbar">
+      <div class="iconbtn" onclick="closeApp()">✕</div>
+      <div class="iconbtn">⋯</div>
+    </div>
+    <div class="center" style="margin-top:20px;">
+      <div class="logo3d"><span>I</span></div>
+    </div>
+    <h1><span class="grad">Подписка</span><br>активирована.</h1>
+    <p class="subtitle">Выбери, на каком устройстве настроить VPN. Это нужно сделать один раз — дальше работает само.</p>
+    <div class="spacer"></div>
+    <button class="btn btn-primary" id="btn-this-device" onclick="go('screen-apps')">Настроить на этом iPhone</button>
+    <button class="btn btn-glass" style="margin-top:10px;" onclick="go('screen-apps')">Другое устройство</button>
+  </section>
+
+  <!-- ЭКРАН 4: ВЫБОР HAPP / INCY -->
+  <section class="screen" id="screen-apps">
+    <div class="topbar">
+      <div class="iconbtn" onclick="go('screen-activated')">‹</div>
+      <div class="iconbtn" onclick="closeApp()">✕</div>
+    </div>
+    <div class="center">
+      <div style="display:flex; justify-content:center; gap:10px; margin-bottom:18px;">
+        <div class="logo3d logo-sm" style="background:linear-gradient(145deg,#8a5cf5,#4a1fb8);"><span>H</span></div>
+        <div class="logo3d logo-sm" style="background:linear-gradient(145deg,#5fc2ff,#1a4fb8);"><span style="font-size:14px;">INCY</span></div>
+      </div>
+    </div>
+    <h1>У тебя установлен <span class="grad">Happ или INCY?</span></h1>
+    <p class="subtitle">Проверь, есть ли какое-то из этих приложений на этом устройстве, и ответь на вопрос.</p>
+
+    <div class="app-pick" onclick="chooseApp('HAPP')">
+      <div class="ic ic-happ">H</div>
+      Да, установлен HAPP
+    </div>
+    <div class="app-pick" onclick="chooseApp('INCY')">
+      <div class="ic ic-incy">IN</div>
+      Да, установлен INCY
+    </div>
+    <div class="spacer"></div>
+    <button class="btn btn-outline" onclick="chooseApp('NONE')">Нет этих приложений</button>
+  </section>
+
+  <!-- ЭКРАН 4b: НЕТ ПРИЛОЖЕНИЙ -->
+  <section class="screen" id="screen-noapp">
+    <div class="topbar">
+      <div class="iconbtn" onclick="go('screen-apps')">‹</div>
+      <div class="iconbtn" onclick="closeApp()">✕</div>
+    </div>
+    <h1>Установи одно из приложений</h1>
+    <p class="subtitle">Happ и INCY — клиенты, через которые работает VPN. Выбери любое и установи за минуту.</p>
+    <div class="card">
+      <div class="list-item">
+        <div><div class="l-title">HAPP</div><div class="l-sub">iOS / Android / macOS / Windows</div></div>
+        <button class="btn btn-accent btn-sm" style="width:auto; padding:10px 18px;" onclick="window.open('https://apps.apple.com','_blank')">Скачать</button>
+      </div>
+      <div class="list-item">
+        <div><div class="l-title">INCY</div><div class="l-sub">iOS / Android / macOS / Windows</div></div>
+        <button class="btn btn-accent btn-sm" style="width:auto; padding:10px 18px;" onclick="window.open('https://apps.apple.com','_blank')">Скачать</button>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn btn-primary" onclick="go('screen-apps')">Установил, продолжить</button>
+  </section>
+
+  <!-- ЭКРАН 5: ПОДКЛЮЧЕНИЕ -->
+  <section class="screen" id="screen-connect">
+    <div class="topbar">
+      <div class="iconbtn" onclick="go('screen-apps')">‹</div>
+      <div class="iconbtn" onclick="closeApp()">✕</div>
+    </div>
+    <h1><span class="grad">Последний шаг</span><br>— подключение.</h1>
+    <p class="subtitle" id="connect-instruction">Нажми кнопку снизу — приложение откроется и добавит VPN автоматически.</p>
+    <p class="subtitle" style="margin-top:-10px;">Тебе останется только нажать большую кнопку включения и дать все разрешения.</p>
+
+    <div class="spacer"></div>
+    <button class="btn btn-primary" id="btn-connect-action" onclick="connectAction()">Подключиться</button>
+    <button class="btn btn-glass" style="margin-top:10px;" onclick="markDone()">Готово, всё работает</button>
+
+    <div class="key-box" onclick="copyKey()">
+      <span id="key-display">https://sub.ivpn.app/sub/09b6c53db319…</span>
+      <span class="copy">⧉</span>
+    </div>
+    <div class="link-muted">Или нажми на поле, чтобы скопировать ключ</div>
+    <a class="link-muted" href="#" onclick="return false;" style="text-decoration:underline; margin-top:14px;">Нужна помощь?</a>
+  </section>
+
+  <!-- ЭКРАН 6: ГОТОВО -->
+  <section class="screen" id="screen-done">
+    <div class="center" style="margin-top:60px;">
+      <div class="logo3d" style="width:84px; height:84px;">
+        <span style="font-size:40px;">✓</span>
+      </div>
+      <h1 style="margin-top:20px;"><span class="grad">VPN подключён</span></h1>
+      <p class="subtitle">Всё работает. Если соединение пропадёт — просто открой приложение снова, ключ уже сохранён.</p>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn btn-primary" onclick="go('screen-account')">Перейти в аккаунт</button>
+  </section>
+
+  <!-- ЭКРАН 7: МОЙ АККАУНТ -->
+  <section class="screen" id="screen-account">
+    <div class="topbar">
+      <div class="iconbtn" onclick="closeApp()">✕</div>
+      <div style="font-weight:700;">I VPN</div>
+      <div class="iconbtn" onclick="go('screen-plans')">⟳</div>
+    </div>
+    <h1 style="font-size:24px;">Мой аккаунт</h1>
+
+    <div class="card">
+      <div class="stat-row">
+        <div><div class="stat-label">Статус</div><div class="stat-value"><span class="status-dot"></span>Пробная версия</div></div>
+        <div style="text-align:right"><div class="stat-label">Осталось</div><div class="stat-value" id="acc-trial-left">3 дня</div></div>
+      </div>
+      <div class="divider"></div>
+      <div class="stat-row">
+        <div><div class="stat-label">Продление</div><div class="stat-value" id="acc-renew-plan">1 месяц</div></div>
+        <div style="text-align:right"><div class="stat-label">Дата</div><div class="stat-value" id="acc-renew-date">24 декабря</div></div>
+      </div>
+    </div>
+
+    <button class="btn btn-glass" onclick="go('screen-manage')">⚙️ Управлять подпиской</button>
+
+    <div class="section-title">Устройства</div>
+    <div class="card">
+      <div class="list-item">
+        <div><div class="l-title">Устройств подключено</div><div class="l-sub" id="acc-devices-count">1 из 2</div></div>
+      </div>
+      <div class="list-item">
+        <div class="l-title">iPhone 17 Pro</div>
+        <div class="l-sub">›</div>
+      </div>
+      <div class="list-item" style="cursor:pointer;" onclick="go('screen-apps')">
+        <div class="l-title">Подключить устройство</div>
+        <div class="l-sub">+</div>
+      </div>
+    </div>
+
+    <div class="section-title">Ещё</div>
+    <div class="card" style="padding:0;">
+      <div class="list-item" style="padding:14px 18px; cursor:pointer;" onclick="go('screen-backup-login')">
+        <div class="l-title">Резервный вход</div><div class="l-sub">›</div>
+      </div>
+      <div class="list-item" style="padding:14px 18px; cursor:pointer;" onclick="go('screen-history')">
+        <div class="l-title">История платежей</div><div class="l-sub">›</div>
+      </div>
+      <div class="list-item" style="padding:14px 18px; cursor:pointer;" onclick="go('screen-manage')">
+        <div class="l-title">Управление подпиской</div><div class="l-sub">›</div>
+      </div>
+    </div>
+
+    <div class="btn-row" style="margin-top:16px;">
+      <button class="btn btn-outline" onclick="showToast('Открываю поддержку…')">Поддержка</button>
+      <button class="btn btn-outline" onclick="shareKey()">Поделиться</button>
+    </div>
+  </section>
+
+  <!-- ЭКРАН 8: РЕЗЕРВНЫЙ ВХОД -->
+  <section class="screen" id="screen-backup-login">
+    <div class="topbar">
+      <div class="iconbtn" onclick="go('screen-account')">‹</div>
+      <div class="iconbtn" onclick="closeApp()">✕</div>
+    </div>
+    <div class="center">
+      <div class="logo3d" style="background:linear-gradient(145deg,#8a5cf5,#2a0e73);"><span style="font-size:36px;">🔐</span></div>
+    </div>
+    <h1><span class="grad">Резервный</span> вход</h1>
+    <p class="subtitle">Привяжи email — сможешь входить и оплачивать на сайте, даже когда Telegram недоступен.</p>
+
+    <input class="input-field" id="email-input" placeholder="Введи свой e-mail" oninput="validateEmail()">
+    <div class="err-text" id="email-err">Проверьте формат email</div>
+
+    <div class="spacer"></div>
+    <button class="btn btn-primary" onclick="getCode()">Получить код</button>
+    <a class="link-muted" href="#" onclick="go('screen-account'); return false;">Пропустить</a>
+  </section>
+
+  <!-- ЭКРАН 9: ИСТОРИЯ ПЛАТЕЖЕЙ -->
+  <section class="screen" id="screen-history">
+    <div class="topbar">
+      <div class="iconbtn" onclick="go('screen-account')">‹</div>
+      <div class="iconbtn" onclick="closeApp()">✕</div>
+    </div>
+    <h1 style="font-size:24px;">История платежей</h1>
+    <div class="card" style="padding:0;" id="history-list">
+      <div class="list-item" style="padding:14px 18px;">
+        <div><div class="l-title">Пробный период</div><div class="l-sub">21 дек 2026 · СБП</div></div>
+        <div class="stat-value">10₽</div>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <div class="foot-note">Чеки по каждому платежу приходят на email, если он привязан в резервном входе.</div>
+  </section>
+
+  <!-- ЭКРАН 10: УПРАВЛЕНИЕ ПОДПИСКОЙ -->
+  <section class="screen" id="screen-manage">
+    <div class="topbar">
+      <div class="iconbtn" onclick="go('screen-account')">‹</div>
+      <div class="iconbtn" onclick="closeApp()">✕</div>
+    </div>
+    <h1 style="font-size:24px;">Управление подпиской</h1>
+    <p class="subtitle">Смени тариф или отмени автопродление в любой момент.</p>
+
+    <div class="section-title">Сменить тариф</div>
+    <div class="plan" data-plan="12" data-price="1990" data-pm="165" onclick="selectManagePlan(this)">
+      <span class="badge">+12 ключей</span>
+      <div><div class="months">12 месяцев</div><div class="price">1990₽</div></div>
+      <div style="text-align:right"><div class="price">165₽</div><div class="per">/месяц</div></div>
+    </div>
+    <div class="plan selected" data-plan="6" data-price="1190" data-pm="198" onclick="selectManagePlan(this)">
+      <span class="badge">+6 ключей</span>
+      <div><div class="months">6 месяцев</div><div class="price">1190₽</div></div>
+      <div style="text-align:right"><div class="price">198₽</div><div class="per">/месяц</div></div>
+    </div>
+    <div class="plan" data-plan="1" data-price="249" data-pm="249" onclick="selectManagePlan(this)">
+      <span class="badge">+1 ключ</span>
+      <div><div class="months">1 месяц</div><div class="price">249₽</div></div>
+      <div style="text-align:right"><div class="price">249₽</div><div class="per">/месяц</div></div>
+    </div>
+
+    <button class="btn btn-accent" style="margin-top:6px;" onclick="applyPlanChange()">Сохранить тариф</button>
+
+    <div class="section-title">Автопродление</div>
+    <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <div class="l-title">Автопродление включено</div>
+        <div class="l-sub" id="autorenew-sub">Спишем 1190₽ 24 декабря</div>
+      </div>
+      <label style="position:relative; display:inline-block; width:46px; height:26px;">
+        <input type="checkbox" id="autorenew-toggle" checked onchange="toggleAutorenew(this)" style="opacity:0; width:0; height:0;">
+        <span id="toggle-slider" style="position:absolute; inset:0; background:linear-gradient(90deg,#e63cf0,#7b2ff7); border-radius:20px; transition:.2s;"></span>
+        <span id="toggle-knob" style="position:absolute; top:3px; left:23px; width:20px; height:20px; background:#fff; border-radius:50%; transition:.2s;"></span>
+      </label>
+    </div>
+
+    <div class="spacer"></div>
+    <button class="btn btn-outline" style="color:#ff9bd6; border-color:rgba(255,120,200,.4);" onclick="cancelSub()">Отменить подписку</button>
+  </section>
+
+  <!-- ЭКРАН 11: ОТМЕНА ПОДТВЕРЖДЕНИЕ -->
+  <section class="screen" id="screen-cancel-confirm">
+    <div class="topbar">
+      <div class="iconbtn" onclick="go('screen-manage')">‹</div>
+      <div class="iconbtn" onclick="closeApp()">✕</div>
+    </div>
+    <div class="center" style="margin-top:40px;">
+      <div class="logo3d" style="background:linear-gradient(145deg,#6b6b80,#2a2a3d);"><span style="font-size:36px;">⏸</span></div>
+    </div>
+    <h1>Жаль, что уходишь</h1>
+    <p class="subtitle">Подписка останется активной до конца оплаченного периода, автопродление отключится.</p>
+    <div class="spacer"></div>
+    <button class="btn btn-primary" onclick="confirmCancel()">Отменить автопродление</button>
+    <button class="btn btn-glass" style="margin-top:10px;" onclick="go('screen-manage')">Не отменять</button>
+  </section>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const tg = window.Telegram ? window.Telegram.WebApp : null;
+  if (tg) { tg.ready(); tg.expand(); }
+
+  const state = {
+    selectedPlan: { months:12, price:1990, pm:165, label:'12 месяцев' },
+    isTrial: true,
+    chosenApp: null,
+    subKey: null,
+    history: [{ title:'Пробный период', date:'21 дек 2026 · СБП', amount:'10₽' }]
+  };
+
+  function go(id){
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    window.scrollTo(0,0);
+  }
+
+  function closeApp(){
+    if (tg) tg.close(); else showToast('Закрытие Mini App');
+  }
+
+  function showToast(msg){
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(()=>t.classList.remove('show'), 2200);
+  }
+
+  function selectPlan(el){
+    document.querySelectorAll('#screen-plans .plan').forEach(p=>p.classList.remove('selected'));
+    el.classList.add('selected');
+    state.selectedPlan = {
+      months: el.dataset.plan, price: el.dataset.price, pm: el.dataset.pm,
+      label: el.dataset.plan + (el.dataset.plan==1 ? ' месяц' : (el.dataset.plan==6 ? ' месяцев' : ' месяцев'))
+    };
+    document.getElementById('plans-upsell-text').textContent = el.dataset.price + '₽ за ' + state.selectedPlan.label;
+  }
+
+  function startTrial(){
+    state.isTrial = true;
+    document.getElementById('pay-summary').textContent = '3 дня пробного периода — 10₽';
+    document.getElementById('pay-amount').textContent = 'Оплатить 10₽';
+    go('screen-payment');
+  }
+
+  function goToPayment(trial){
+    state.isTrial = !!trial;
+    const p = state.selectedPlan;
+    document.getElementById('pay-summary').textContent = p.label + ' — ' + p.price + '₽';
+    document.getElementById('pay-amount').textContent = 'Оплатить ' + p.price + '₽';
+    go('screen-payment');
+  }
+
+  function payNow(){
+    showToast('Проверяем оплату…');
+    setTimeout(()=>{
+      const amount = state.isTrial ? '10₽' : state.selectedPlan.price + '₽';
+      state.history.unshift({
+        title: state.isTrial ? 'Пробный период' : state.selectedPlan.label,
+        date: new Date().toLocaleDateString('ru-RU', {day:'2-digit', month:'short', year:'numeric'}) + ' · СБП',
+        amount
+      });
+      renderHistory();
+      generateKey();
+      go('screen-activated');
+    }, 900);
+  }
+
+  function generateKey(){
+    const rand = [...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
+    state.subKey = 'https://sub.ivpn.app/sub/' + rand;
+  }
+
+  function renderHistory(){
+    const list = document.getElementById('history-list');
+    list.innerHTML = state.history.map(h =>
+      `<div class="list-item" style="padding:14px 18px;">
+        <div><div class="l-title">${h.title}</div><div class="l-sub">${h.date}</div></div>
+        <div class="stat-value">${h.amount}</div>
+      </div>`
+    ).join('');
+  }
+
+  function chooseApp(app){
+    state.chosenApp = app;
+    if (app === 'NONE'){ go('screen-noapp'); return; }
+    const instr = document.getElementById('connect-instruction');
+    const btn = document.getElementById('btn-connect-action');
+    if (app === 'HAPP'){
+      instr.textContent = 'Нажми кнопку снизу — HAPP откроется и добавит VPN автоматически.';
+      btn.textContent = 'Открыть HAPP и подключиться';
+    } else {
+      instr.textContent = 'Нажми кнопку снизу — INCY откроется и добавит VPN автоматически.';
+      btn.textContent = 'Открыть INCY и подключиться';
+    }
+    if (!state.subKey) generateKey();
+    document.getElementById('key-display').textContent = shortenKey(state.subKey);
+    go('screen-connect');
+  }
+
+  function shortenKey(key){
+    if (!key) return '';
+    return key.length > 42 ? key.slice(0, 40) + '…' : key;
+  }
+
+  function connectAction(){
+    showToast((state.chosenApp === 'HAPP' ? 'HAPP' : 'INCY') + ' открывается…');
+    if (tg && tg.openLink && state.subKey){
+      // в реальном боте тут deep-link вида happ://import/<key> или incy://import/<key>
+    }
+  }
+
+  function markDone(){
+    go('screen-done');
+  }
+
+  function copyKey(){
+    if (!state.subKey) return;
+    navigator.clipboard?.writeText(state.subKey).catch(()=>{});
+    showToast('Ключ скопирован');
+  }
+
+  function shareKey(){
+    if (tg && tg.switchInlineQuery){ tg.switchInlineQuery('invite'); return; }
+    showToast('Ссылка для приглашения скопирована');
+  }
+
+  function validateEmail(){
+    const val = document.getElementById('email-input').value;
+    const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
+    document.getElementById('email-err').style.display = (val && !ok) ? 'block' : 'none';
+    return ok;
+  }
+
+  function getCode(){
+    if (!validateEmail() || !document.getElementById('email-input').value){
+      document.getElementById('email-err').style.display = 'block';
+      return;
+    }
+    showToast('Код отправлен на почту');
+    setTimeout(()=>go('screen-account'), 900);
+  }
+
+  function selectManagePlan(el){
+    document.querySelectorAll('#screen-manage .plan').forEach(p=>p.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+
+  function applyPlanChange(){
+    const sel = document.querySelector('#screen-manage .plan.selected');
+    document.getElementById('acc-renew-plan').textContent = sel.dataset.plan + (sel.dataset.plan==1?' месяц':' месяцев');
+    document.getElementById('autorenew-sub').textContent = 'Спишем ' + sel.dataset.price + '₽ 24 декабря';
+    showToast('Тариф обновлён');
+    go('screen-account');
+  }
+
+  function toggleAutorenew(el){
+    document.getElementById('toggle-knob').style.left = el.checked ? '23px' : '3px';
+    document.getElementById('toggle-slider').style.background = el.checked ? 'linear-gradient(90deg,#e63cf0,#7b2ff7)' : 'rgba(255,255,255,.15)';
+    showToast(el.checked ? 'Автопродление включено' : 'Автопродление выключено');
+  }
+
+  function cancelSub(){ go('screen-cancel-confirm'); }
+
+  function confirmCancel(){
+    document.getElementById('autorenew-toggle').checked = false;
+    toggleAutorenew(document.getElementById('autorenew-toggle'));
+    showToast('Автопродление отменено');
+    go('screen-account');
+  }
+</script>
+</body>
+</html>
