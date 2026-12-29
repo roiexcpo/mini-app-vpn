@@ -122,7 +122,7 @@ input{width:100%;padding:18px 20px;border-radius:26px;outline:0;font-size:16px;u
 <p class="note">Отменить подписку можно в любой момент</p><p class="note">🛡 Telegram Mini Apps</p></div><div id="toast"></div><script>
 const $=id=>document.getElementById(id),tg=window.Telegram&&Telegram.WebApp;
 if(tg){tg.ready();tg.expand();tg.disableVerticalSwipes&&tg.disableVerticalSwipes()}
-window.addEventListener('load',()=>setTimeout(()=>$('splash')?.classList.add('hide'),1450));
+window.addEventListener('load',()=>setTimeout(()=>$('splash')?.classList.add('hide'),900));setTimeout(()=>$('splash')?.classList.add('hide'),2500);
 const API='https://api.ilyinvpn.ru', SUPPORT='https://t.me/ILYiNVPNSupport_bot';
 const initData=tg?.initData||'';
 let subEnd=null,ext=false,dev='',dev2='',app='',timer,selectedDevice=null,plan={n:'6',price:'540',cases:'3'},promo=null,profile=null,paymentId=null;
@@ -131,13 +131,13 @@ const fmtD=d=>d.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'num
 function support(){tg?.openTelegramLink?tg.openTelegramLink(SUPPORT):window.open(SUPPORT,'_blank')}
 function backBtn(id){if(tg?.BackButton)id==='manage'?tg.BackButton.show():tg.BackButton.hide()}
 if(tg?.BackButton)tg.BackButton.onClick(()=>go('account'));
-function go(id){backBtn(id);document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));$(id).scrollTop=0}
+function go(id){const target=$(id);if(!target){console.error('Не найден экран:',id);toast('Не удалось открыть раздел');return}backBtn(id);document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));target.scrollTop=0}
 function toast(t){const e=$('toast');if(!e)return;e.textContent=t;e.classList.add('show');clearTimeout(timer);timer=setTimeout(()=>e.classList.remove('show'),3000)}
 async function api(path,method='GET',body){if(!initData)throw new Error('Открой Mini App через Telegram');const r=await fetch(API+path,{method,headers:{'X-Telegram-Init-Data':initData,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});let d={};try{d=await r.json()}catch{}if(!r.ok)throw new Error(d.detail||d.message||('Ошибка API '+r.status));return d}
 function getVal(o,keys,fallback=null){for(const k of keys)if(o?.[k]!==undefined&&o[k]!==null)return o[k];return fallback}
 function parseDate(v){if(!v)return null;const d=new Date(v);return Number.isNaN(d.getTime())?null:d}
 function setSubscriptionUrl(url){if(!url)return;window.ILYiN_SUBSCRIPTION_URL=url;$('keyval').textContent=url}
-function applyProfile(d){profile=d;const exp=parseDate(getVal(d,['subscription_expires_at','expireAt','expires_at','expiresAt']));subEnd=exp;
+function applyProfile(d){const exp=parseDate(getVal(d,['subscription_expires_at','expireAt','expires_at','expiresAt']));const active=Boolean(getVal(d,['has_subscription'],false))||(exp instanceof Date&&exp>new Date());d={...d,has_subscription:active};profile=d;subEnd=exp;try{localStorage.setItem('ilyin_profile_cache',JSON.stringify({has_subscription:active,subscription_expires_at:exp?exp.toISOString():null,subscription_url:getVal(d,['subscription_url','subscriptionUrl']),device_limit:getVal(d,['device_limit','hwidDeviceLimit'],2)}))}catch{}
 const url=getVal(d,['subscription_url','subscriptionUrl']);if(url)setSubscriptionUrl(url);
 const lim=Number(getVal(d,['device_limit','hwidDeviceLimit'],2));const devices=Array.isArray(d.devices)?d.devices:[];const used=Number(getVal(d,['devices_count'],devices.length));
 const st=$('st');if(st)st.textContent=getVal(d,['has_subscription'],'')?'Подписка активна':'Подписка';
@@ -153,7 +153,7 @@ function remainingMonths(){if(!subEnd||subEnd<=new Date())return 0;return Math.m
 function devicePrice(){return Number($('buyQuantity')?.value||1)*35*remainingMonths()}
 function updateDevicePrice(){const m=remainingMonths();$('buyPeriod').textContent=m?m+' мес. до '+fmtD(subEnd):'Подписка не активна';$('buyTotal').textContent=devicePrice()+' ₽'}
 async function buyDevices(){const quantity=Number($('buyQuantity').value||1);try{const d=await api('/api/devices/purchase','POST',{quantity});const id=d.payment_id,url=d.payment_url;if(!url)throw new Error('Сервер не вернул ссылку на оплату');paymentId=id;try{localStorage.setItem('ilyin_payment_id',id);localStorage.setItem('ilyin_payment_purpose','devices')}catch{}if(tg?.openLink)tg.openLink(url);else location.href=url;watchPayment(id,'devices')}catch(e){toast(e.message)}}
-async function loadProfile(){try{const d=await api('/api/me');applyProfile(d);return d}catch(e){toast(e.message);return null}}
+async function loadProfile(){try{const d=await api('/api/me');applyProfile(d);return d}catch(e){let cached=null;try{cached=JSON.parse(localStorage.getItem('ilyin_profile_cache')||'null')}catch{}const exp=parseDate(cached?.subscription_expires_at);if(cached&&exp&&exp>new Date()){applyProfile(cached);toast('Профиль загружен из сохранённых данных. Обнови его позже.');return cached}toast(e.message);return null}}
 function openPay(){ext=false;if($('extraDevices'))$('extraDevices').value='0';sheet(true)}
 function openBuyDevices(){if(!subEnd||subEnd<=new Date())return toast('Сначала продли подписку');$('buyQuantity').value='1';updateDevicePrice();go('buy-device')}
 function manage(){const now=new Date(),base=subEnd&&subEnd>now?subEnd:now;$('mcur').textContent=subEnd?'Активная подписка':'Нет подписки';$('mend').textContent=subEnd?fmtD(subEnd):'—';[12,6,1].forEach(n=>$('u'+n).textContent=fmtD(addMonths(base,n)));go('manage')}
@@ -166,17 +166,18 @@ function setDev(d){dev=d;$('devlabel').textContent=d;$('dl').classList.remove('o
 function setup(){dev?pick(dev):(toast('Сначала выбери устройство'),$('dl').classList.add('open'))}
 function selectPlan(el){document.querySelectorAll('.plan').forEach(p=>p.classList.toggle('selected',p===el));plan={n:el.dataset.plan,price:el.dataset.price,cases:el.dataset.cases};}
 function payAmount(){const extra=Number($('extraDevices')?.value||0);return Number(plan.price)+35*Number(plan.n)*extra}
-function renderPay(){const b=$('promoBtn');if(b)b.hidden=true;$('paysum').textContent='Оплатить '+payAmount()+'₽';$('plist')?.classList.remove('open')}
+function togglePromo(){$('plist')?.classList.toggle('open')}
+function renderPay(){const b=$('promoBtn');if(b)b.hidden=true;const sum=$('paysum');if(sum)sum.textContent='Оплатить '+payAmount()+'₽';$('plist')?.classList.remove('open')}
 function sheet(on){document.body.classList.toggle('open',on);if(on)renderPay()}
-async function startTrial(){try{const d=await api('/api/trial','POST',{});applyProfile(d);toast('Пробный период активирован на 3 дня');go('done')}catch(e){toast(e.message)}}
+async function startTrial(){try{const d=await api('/api/trial','POST',{});applyProfile({...d,has_subscription:true});toast('Пробный период активирован на 3 дня');go('done')}catch(e){toast(e.message)}}
 async function pay(){try{const extra=Number($('extraDevices')?.value||0);const d=await api('/api/payments/create','POST',{months:Number(plan.n),extra_devices:extra});const id=getVal(d,['payment_id','id']);const url=getVal(d,['confirmation_url','payment_url','url']);if(id){paymentId=String(id);try{localStorage.setItem('ilyin_payment_id',paymentId)}catch{}}if(!url)throw new Error('Сервер не вернул ссылку на оплату');sheet(false);if(tg?.openLink)tg.openLink(url);else window.location.href=url;if(id)watchPayment(String(id));}catch(e){toast(e.message)}}
 async function watchPayment(id,purpose="subscription"){for(let i=0;i<90;i++){await new Promise(r=>setTimeout(r,3000));try{const d=await api('/api/payments/'+encodeURIComponent(id));const status=String(getVal(d,['status'],'')).toLowerCase();if(status==='succeeded'||d.fulfilled===true){try{localStorage.removeItem('ilyin_payment_id')}catch{}await loadProfile();toast(purpose==='devices'?'Дополнительные устройства подключены':'Оплата прошла, подписка обновлена');go('account');return}if(status==='canceled'||status==='cancelled'){toast('Платёж отменён');return}}catch(e){if(i===0)toast(e.message)}}}
 function pick(a){app=a;const url=getVal(profile,['subscription_url','subscriptionUrl'])||window.ILYiN_SUBSCRIPTION_URL||'';setSubscriptionUrl(url);$('keytext').textContent=url?'Добавь личный ключ в '+(a||'Happ или INCY')+' и включи VPN.':'Ключ подписки пока не пришёл от сервера. Обнови профиль или обратись в поддержку.';go('key')}
 function copyKey(){const k=window.ILYiN_SUBSCRIPTION_URL||$('keyval').textContent;if(!k||k.includes('пока'))return toast('Ссылка подписки ещё не получена');navigator.clipboard?.writeText(k).then(()=>toast('Ключ скопирован'),()=>toast('Не удалось скопировать'))}
 function connect(){copyKey();setTimeout(()=>toast('Открой '+(app||'приложение')+' и добавь ссылку подписки'),300)}
 function sendCode(){const ok=/^\S+@\S+\.\S+$/.test($('mail').value.trim());$('err').textContent=ok?'':'Проверьте формат email';if(ok){toast('Привязка email будет добавлена позже');account()}}
-function account(){go('account');try{const dn=$('devname');if(dn)dn.textContent=dev||'Устройство';loadProfile().then(d=>{if(!d)toast('Не удалось обновить профиль. Проверь соединение и попробуй ещё раз.')})}catch(e){console.error('account navigation error',e);toast('Не удалось обновить профиль. Попробуй ещё раз.')}}
+function account(){go('account');try{const dn=$('devname');if(dn)dn.textContent=dev||'Устройство';loadProfile()}catch(e){console.error('account navigation error',e);toast('Не удалось обновить профиль. Попробуй ещё раз.')}}
 function cancelSub(){toast('Автосписаний нет. Подписка закончится в указанную дату.')}
 function share(){const u='https://t.me/share/url?url='+encodeURIComponent(location.href);tg?tg.openTelegramLink(u):window.open(u)}
-(async()=>{const d=await loadProfile();if(d){const expiry=parseDate(getVal(d,['subscription_expires_at','expireAt','expires_at','expiresAt']));const active=Boolean(getVal(d,['has_subscription'],false))||(expiry instanceof Date&&expiry>new Date());go(active?'account':'plans')}else{go('account')}let id=null,purpose='subscription';try{id=localStorage.getItem('ilyin_payment_id');purpose=localStorage.getItem('ilyin_payment_purpose')||'subscription'}catch{}if(id)watchPayment(id,purpose)})();
+(async()=>{const d=await loadProfile();const expiry=parseDate(getVal(d,['subscription_expires_at','expireAt','expires_at','expiresAt']));const active=Boolean(d?.has_subscription)||(expiry instanceof Date&&expiry>new Date());go(active||!d?'account':'plans');let id=null,purpose='subscription';try{id=localStorage.getItem('ilyin_payment_id');purpose=localStorage.getItem('ilyin_payment_purpose')||'subscription'}catch{}if(id)watchPayment(id,purpose)})();
 </script></body></html>
