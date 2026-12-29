@@ -115,61 +115,60 @@ input{width:100%;padding:18px 20px;border-radius:26px;outline:0;font-size:16px;u
 <div class="mc glass"><p class="mt">1 месяц</p><p class="ml">Оплата сейчас: <b>100 ₽</b></p><p class="ml">Подписка будет до: <b id="u1"></b></p><div class="dash"></div><p class="mx">Продлевает текущую подписку<br>Срок добавится к дате окончания</p><button class="btn main" onclick="payExt(1)">Оплатить 100 ₽</button></div>
 </section>
 <div id="shade" onclick="sheet(false)"></div><div id="sheet"><div class="grab"></div><div class="head"><span>ILYiN VPN</span><span class="rub">RUB</span></div>
-<div class="chips"><span class="chip"><svg viewBox="0 0 16 16"><path d="M2 3l6 5-6 5z" fill="#7be0a0"/><path d="M14 3L8 8l6 5z" fill="#ff8ad0"/></svg>СБП</span><span class="chip"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#35c46a"/><path d="M4.5 8.3l2.4 2.4 4.6-5" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>SberPay</span><span class="chip"><svg viewBox="0 0 16 16"><rect x="1" y="3" width="14" height="10" rx="2.5" fill="#43b97a"/><rect x="1" y="6" width="14" height="2" fill="#fff" opacity=".85"/></svg>МИР</span></div><button class="btn glass promo" id="promoBtn" onclick="togglePromo()" hidden></button><div class="plist" id="plist"></div>
+<div class="chips"><span class="chip"><svg viewBox="0 0 16 16"><path d="M2 3l6 5-6 5z" fill="#7be0a0"/><path d="M14 3L8 8l6 5z" fill="#ff8ad0"/></svg>СБП</span><span class="chip"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#35c46a"/><path d="M4.5 8.3l2.4 2.4 4.6-5" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>SberPay</span><span class="chip"><svg viewBox="0 0 16 16"><rect x="1" y="3" width="14" height="10" rx="2.5" fill="#43b97a"/><rect x="1" y="6" width="14" height="2" fill="#fff" opacity=".85"/></svg>МИР</span></div><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;color:#fff;font-size:14px"><label for="extraDevices">Дополнительные устройства</label><select id="extraDevices" onchange="renderPay()" style="background:#ffffff18;color:#fff;border:1px solid #ffffff44;border-radius:12px;padding:9px 12px;font:inherit"><option value="0" style="color:#222">0</option><option value="1" style="color:#222">1 · +35 ₽/мес</option><option value="2" style="color:#222">2 · +70 ₽/мес</option><option value="3" style="color:#222">3 · +105 ₽/мес</option><option value="4" style="color:#222">4 · +140 ₽/мес</option><option value="5" style="color:#222">5 · +175 ₽/мес</option><option value="6" style="color:#222">6 · +210 ₽/мес</option><option value="7" style="color:#222">7 · +245 ₽/мес</option><option value="8" style="color:#222">8 · +280 ₽/мес</option></select></div><button class="btn glass promo" id="promoBtn" onclick="togglePromo()" hidden></button><div class="plist" id="plist"></div>
 <button class="btn main pay" onclick="pay()"><span id="paysum"></span></button>
 <p class="note">Оплачивая подписку, ты соглашаешься с <a>офертой</a>, <a>политикой конфиденциальности</a>, <a>правилами пользования</a> и <a>обработкой персональных данных</a>.</p>
-<p class="note">Отменить подписку можно в любой момент</p><p class="note">🛡 Telegram Mini Apps</p></div><div id="toast"></div><script>const $=id=>document.getElementById(id),tg=window.Telegram&&Telegram.WebApp;
+<p class="note">Отменить подписку можно в любой момент</p><p class="note">🛡 Telegram Mini Apps</p></div><div id="toast"></div><script>
+const $=id=>document.getElementById(id),tg=window.Telegram&&Telegram.WebApp;
 if(tg){tg.ready();tg.expand();tg.disableVerticalSwipes&&tg.disableVerticalSwipes()}
 window.addEventListener('load',()=>setTimeout(()=>$('splash')?.classList.add('hide'),1450));
-const SUPPORT='https://t.me/ILYiNVPNSupport_bot';
-let subEnd=null,ext=false;
+const API='https://api.ilyinvpn.ru', SUPPORT='https://t.me/ILYiNVPNSupport_bot';
+const initData=tg?.initData||'';
+let subEnd=null,ext=false,dev='',dev2='',app='',timer,plan={n:'6',price:'540',cases:'3'},promo=null,profile=null,paymentId=null;
 const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x},addMonths=(d,n)=>{const x=new Date(d);x.setMonth(x.getMonth()+n);return x};
 const fmtD=d=>d.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}).replace(/\s?г\.$/,'');
-function support(){tg&&tg.openTelegramLink?tg.openTelegramLink(SUPPORT):window.open(SUPPORT,'_blank')}
-function backBtn(id){if(tg&&tg.BackButton)id==='manage'?tg.BackButton.show():tg.BackButton.hide()}
-if(tg&&tg.BackButton)tg.BackButton.onClick(()=>go('account'));
-function openPay(){ext=false;sheet(true)}
-function manage(){const now=new Date(),base=subEnd&&subEnd>now?subEnd:now;
-$('mcur').textContent=trial?'Пробная версия':label();$('mend').textContent=fmtD(subEnd||now);
-[12,6,1].forEach(n=>$('u'+n).textContent=fmtD(addMonths(base,n)));go('manage')}
-function payExt(n){const P={12:[900,6],6:[540,3],1:[100,1]}[n];plan={n:String(n),price:String(P[0]),cases:String(P[1])};ext=true;sheet(true)}
-let dev='',dev2='';
+function support(){tg?.openTelegramLink?tg.openTelegramLink(SUPPORT):window.open(SUPPORT,'_blank')}
+function backBtn(id){if(tg?.BackButton)id==='manage'?tg.BackButton.show():tg.BackButton.hide()}
+if(tg?.BackButton)tg.BackButton.onClick(()=>go('account'));
+function go(id){backBtn(id);document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));$(id).scrollTop=0}
+function toast(t){const e=$('toast');if(!e)return;e.textContent=t;e.classList.add('show');clearTimeout(timer);timer=setTimeout(()=>e.classList.remove('show'),3000)}
+async function api(path,method='GET',body){if(!initData)throw new Error('Открой Mini App через Telegram');const r=await fetch(API+path,{method,headers:{'X-Telegram-Init-Data':initData,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});let d={};try{d=await r.json()}catch{}if(!r.ok)throw new Error(d.detail||d.message||('Ошибка API '+r.status));return d}
+function getVal(o,keys,fallback=null){for(const k of keys)if(o?.[k]!==undefined&&o[k]!==null)return o[k];return fallback}
+function parseDate(v){if(!v)return null;const d=new Date(v);return Number.isNaN(d.getTime())?null:d}
+function setSubscriptionUrl(url){if(!url)return;window.ILYiN_SUBSCRIPTION_URL=url;$('keyval').textContent=url}
+function applyProfile(d){profile=d;const exp=parseDate(getVal(d,['subscription_expires_at','expireAt','expires_at','expiresAt']));subEnd=exp;
+const url=getVal(d,['subscription_url','subscriptionUrl']);if(url)setSubscriptionUrl(url);
+const lim=Number(getVal(d,['device_limit','hwidDeviceLimit'],2));const used=Number(getVal(d,['devices_used','devicesUsed','active_devices'],0));
+const st=$('st');if(st)st.textContent=getVal(d,['status','subscription_status'],'Подписка');
+const left=$('left');if(left)left.textContent=exp?(exp>new Date()?'До '+fmtD(exp):'Истекла'):'Нет активной подписки';
+const renew=$('renew');if(renew)renew.textContent=exp?fmtD(exp):'Не оформлена';
+const devcount=document.querySelector('#account .card p');if(devcount)devcount.textContent='Устройства: '+used+' из '+lim;
+const cs=$('cases');if(cs)cs.textContent='скоро';
+if(exp){const days=Math.max(0,Math.ceil((exp-new Date())/86400000));const pleft=$('left');if(pleft)pleft.textContent=days+' дн. · до '+fmtD(exp)}
+}
+async function loadProfile(){try{const d=await api('/api/me');applyProfile(d);return d}catch(e){toast(e.message);return null}}
+function openPay(){ext=false;if($('extraDevices'))$('extraDevices').value='0';sheet(true)}
+function manage(){const now=new Date(),base=subEnd&&subEnd>now?subEnd:now;$('mcur').textContent=subEnd?'Активная подписка':'Нет подписки';$('mend').textContent=subEnd?fmtD(subEnd):'—';[12,6,1].forEach(n=>$('u'+n).textContent=fmtD(addMonths(base,n)));go('manage')}
+function payExt(n){selectByMonths(n);ext=true;if($('extraDevices'))$('extraDevices').value='0';sheet(true)}
+function selectByMonths(n){const el=document.querySelector('.plan[data-plan="'+n+'"]');if(el)selectPlan(el);else plan={n:String(n),price:String(({1:100,6:540,12:900})[n]),cases:'0'}}
 function addDevice(){dev2='';$('devlabel2').textContent='Выбрать устройство';$('dl2').classList.remove('open');go('adddev')}
 function setDev2(d){dev2=d;$('devlabel2').textContent=d;$('dl2').classList.remove('open')}
-function setup2(){dev2?go('apps'):(toast('Сначала выбери устройство'),$('dl2').classList.add('open'))}
+function setup2(){dev2?pick(dev2):(toast('Сначала выбери устройство'),$('dl2').classList.add('open'))}
 function setDev(d){dev=d;$('devlabel').textContent=d;$('dl').classList.remove('open')}
-function setup(){dev?go('apps'):(toast('Сначала выбери устройство'),$('dl').classList.add('open'))}
-let plan={n:'6',price:'540',cases:'3'},trial=true,app='',timer;
-const key='https://example.com/sub/DEMO-KEY'; // сюда подставить личный ключ пользователя с сервера
-const label=()=>plan.n+(plan.n==='1'?' месяц':' месяцев'),word=n=>n==1?' кейс':n<5?' кейса':' кейсов';
-function go(id){backBtn(id);document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));$(id).scrollTop=0}
-function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(timer);timer=setTimeout(()=>e.classList.remove('show'),2500)}
-function selectPlan(el){document.querySelectorAll('.plan').forEach(p=>p.classList.toggle('selected',p===el));
-plan={n:el.dataset.plan,price:el.dataset.price,cases:el.dataset.cases};
-{const u=$('plans-upsell-text');if(u)u.textContent=plan.price+'₽ за '+label()+' + '+plan.cases+word(plan.cases)}}
-const user=(()=>{const q=new URLSearchParams(location.search);return{no:+(q.get('no')||42),lucky:q.get('lucky')==='1'}})(); // номер пользователя и «удачный кейс» придут с сервера
-let promo=null;
-const PROMOS_ON=false; // true — включить промокоды (когда подорожают цены)
-function promos(){const n=user.no,a=[];if(!PROMOS_ON)return a;
-if(n<=100)a.push({pct:40,t:'Первые 100 пользователей'});else if(n<=250)a.push({pct:20,t:'Пользователи 101–250'});else if(n<=500)a.push({pct:15,t:'Пользователи 251–500'});
-if(user.lucky)a.push({pct:15,t:'Удачный кейс'});return a}
-function payAmount(){const p=Number(plan.price);return promo?Math.round(p*(1-promo.pct/100)):p}
-function renderPay(){const a=promos(),b=$('promoBtn');if(!a.length)promo=null;b.hidden=!a.length;
-b.textContent=promo?'🏷 Промокод −'+promo.pct+'% применён':'🏷 Выбрать промокод';
-$('paysum').textContent='Оплатить '+payAmount()+'₽'+(promo?'  (было '+plan.price+'₽)':'');$('plist').classList.remove('open')}
-function togglePromo(){const l=$('plist');if(!promos().length)return;if(l.classList.toggle('open'))l.innerHTML=promos().map((x,i)=>'<button onclick="setPromo('+i+')"><span>'+x.t+'<small>Скидка на выбранный тариф</small></span><b>−'+x.pct+'%</b></button>').join('')+(promo?'<button onclick="setPromo(-1)">Не использовать промокод</button>':'')}
-function setPromo(i){promo=i<0?null:promos()[i];renderPay()}
+function setup(){dev?pick(dev):(toast('Сначала выбери устройство'),$('dl').classList.add('open'))}
+function selectPlan(el){document.querySelectorAll('.plan').forEach(p=>p.classList.toggle('selected',p===el));plan={n:el.dataset.plan,price:el.dataset.price,cases:el.dataset.cases};}
+function payAmount(){const extra=Number($('extraDevices')?.value||0);return Number(plan.price)+35*Number(plan.n)*extra}
+function renderPay(){const b=$('promoBtn');if(b)b.hidden=true;$('paysum').textContent='Оплатить '+payAmount()+'₽';$('plist')?.classList.remove('open')}
 function sheet(on){document.body.classList.toggle('open',on);if(on)renderPay()}
-function startTrial(){trial=true;subEnd=addDays(new Date(),3);go('done')}
-function pay(){const base=(ext&&subEnd&&subEnd>new Date())?subEnd:new Date();subEnd=addMonths(base,Number(plan.n));trial=false;sheet(false);if(ext){ext=false;account()}else go('done')} // демо: здесь подключить настоящую оплату
-function pick(a){app=a;$('keyval').textContent=key;$('keytext').textContent=a?'Нажми кнопку ниже — '+a+' откроется, и останется добавить ключ и включить VPN.':'Скопируй ключ и добавь его в Happ или INCY на нужном устройстве.';go('key')}
-function copyKey(){navigator.clipboard?.writeText(key).then(()=>toast('Ключ скопирован'),()=>toast('Не удалось скопировать'))}
-function connect(){copyKey();setTimeout(()=>toast('Ключ скопирован. Открой '+(app||'приложение')+' и добавь его'),300)}
-function sendCode(){const ok=/^\S+@\S+\.\S+$/.test($('mail').value.trim());$('err').textContent=ok?'':'Проверьте формат email';if(ok){toast('Демо: код пока не отправляется');account()}}
-function account(){const d=subEnd||new Date();
-$('st').textContent=trial?'Пробная версия':'Подписка';$('left').textContent=trial?'Осталось 3 дня':label();
-$('renew').textContent=plan.price+'₽ · '+d.toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
-$('cases').textContent=trial?1:plan.cases;$('devname').textContent=dev||'Устройство';go('account')}
-function cancelSub(b){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Нажми ещё раз, чтобы отменить';return}
-b.textContent='Подписка отменена (демо)';$('renew').textContent='Отключено'}
-function share(){const u='https://t.me/share/url?url='+encodeURIComponent(location.href);tg?tg.openTelegramLink(u):window.open(u)}</script></body></html>
+async function startTrial(){try{const d=await api('/api/trial','POST',{});applyProfile(d);toast('Пробный период активирован на 3 дня');go('done')}catch(e){toast(e.message)}}
+async function pay(){try{const extra=Number($('extraDevices')?.value||0);const d=await api('/api/payments/create','POST',{months:Number(plan.n),extra_devices:extra});const id=getVal(d,['payment_id','id']);const url=getVal(d,['confirmation_url','payment_url','url']);if(id){paymentId=String(id);try{localStorage.setItem('ilyin_payment_id',paymentId)}catch{}}if(!url)throw new Error('Сервер не вернул ссылку на оплату');sheet(false);if(tg?.openLink)tg.openLink(url);else window.location.href=url;if(id)watchPayment(String(id));}catch(e){toast(e.message)}}
+async function watchPayment(id){for(let i=0;i<90;i++){await new Promise(r=>setTimeout(r,3000));try{const d=await api('/api/payments/'+encodeURIComponent(id));const status=String(getVal(d,['status'],'')).toLowerCase();if(status==='succeeded'||d.fulfilled===true){try{localStorage.removeItem('ilyin_payment_id')}catch{}await loadProfile();toast('Оплата прошла, подписка обновлена');go('done');return}if(status==='canceled'||status==='cancelled'){toast('Платёж отменён');return}}catch(e){if(i===0)toast(e.message)}}}
+function pick(a){app=a;const url=getVal(profile,['subscription_url','subscriptionUrl'])||window.ILYiN_SUBSCRIPTION_URL||'';setSubscriptionUrl(url);$('keytext').textContent=url?'Добавь личный ключ в '+(a||'Happ или INCY')+' и включи VPN.':'Ключ подписки пока не пришёл от сервера. Обнови профиль или обратись в поддержку.';go('key')}
+function copyKey(){const k=window.ILYiN_SUBSCRIPTION_URL||$('keyval').textContent;if(!k||k.includes('пока'))return toast('Ссылка подписки ещё не получена');navigator.clipboard?.writeText(k).then(()=>toast('Ключ скопирован'),()=>toast('Не удалось скопировать'))}
+function connect(){copyKey();setTimeout(()=>toast('Открой '+(app||'приложение')+' и добавь ссылку подписки'),300)}
+function sendCode(){const ok=/^\S+@\S+\.\S+$/.test($('mail').value.trim());$('err').textContent=ok?'':'Проверьте формат email';if(ok){toast('Привязка email будет добавлена позже');account()}}
+function account(){if(profile)applyProfile(profile);$('devname').textContent=dev||'Устройство';go('account')}
+function cancelSub(){toast('Автосписаний нет. Подписка закончится в указанную дату.')}
+function share(){const u='https://t.me/share/url?url='+encodeURIComponent(location.href);tg?tg.openTelegramLink(u):window.open(u)}
+(async()=>{await loadProfile();let id=null;try{id=localStorage.getItem('ilyin_payment_id')}catch{}if(id)watchPayment(id)})();
+</script></body></html>
