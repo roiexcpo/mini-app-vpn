@@ -392,7 +392,7 @@ async function openDropCase(){
   const modal=$('drop-modal');modal?.classList.add('show');modal?.setAttribute('aria-hidden','false');
   $('drop-modal-title').textContent='Открываем кейс…';
   $('drop-modal-label').textContent='Сервер выбирает награду';
-  const video=$('drop-prize-video');video.pause();video.removeAttribute('src');video.load();
+  const video=$('drop-prize-video');if(video){video.pause();video.removeAttribute('src');video.load();}
   try{
     // Server selects and applies the reward before the animation is shown.
     const d=await api('/api/cases/open','POST',{});
@@ -416,5 +416,16 @@ function closeDropModal(){
   const m=$('drop-modal');m?.classList.remove('show');m?.setAttribute('aria-hidden','true');
   const v=$('drop-prize-video');if(v){v.pause();v.removeAttribute('src');v.load()}
 }
+
+
+// Explicit globals for inline handlers in Telegram WebView.
+Object.assign(window, {
+  $,
+  account, addDevice, buyDevices, closeDropModal, continueUxway, copyKey,
+  disconnectDevice, go, installUxway, manage, openBuyDevices, openCases,
+  openDropCase, openDropChannel, openPay, pay, payExt, pick, selectPlan,
+  setDev, setDev2, setup, setup2, sheet, startTrial, support, toast,
+  togglePromo, sendCode, share, cancelSub, connect
+});
 
 </script></body></html>
