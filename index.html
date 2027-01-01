@@ -93,7 +93,7 @@ input{width:100%;padding:18px 20px;border-radius:26px;outline:0;font-size:16px;u
 #key .link{margin-top:4px}
 </style>
 <style>
-#cases-screen{background:radial-gradient(ellipse at 50% 85%,rgba(180,35,220,.45),transparent 48%),linear-gradient(155deg,#170525,#30064e 58%,#5b0878);color:#fff;padding:22px 22px 30px;overflow-y:auto}
+#cases-screen{background:var(--bg);color:#fff;padding:22px 22px 30px;overflow-y:auto}
 .drop-head{position:relative;display:flex;align-items:center;justify-content:center;margin:10px 0 30px}
 .drop-brand{font-weight:900;font-size:clamp(34px,9vw,54px);letter-spacing:1px;text-align:center}
 .drop-back{position:absolute;left:0;border:0;background:rgba(255,255,255,.12);color:#fff;border-radius:14px;width:42px;height:42px;font-size:32px;line-height:1}
@@ -109,8 +109,8 @@ input{width:100%;padding:18px 20px;border-radius:26px;outline:0;font-size:16px;u
 .drop-line{height:1px;background:rgba(255,255,255,.22);margin:18px 0}
 .drop-odds{display:grid;grid-template-columns:1fr 1fr;gap:7px 12px;margin-top:8px;font-size:15px}
 .drop-small{margin-bottom:0!important}
-.drop-chest-wrap{height:245px;display:grid;place-items:center}
-.drop-chest-img{display:block;width:min(96vw,450px);height:245px;object-fit:contain;filter:drop-shadow(0 15px 20px rgba(0,0,0,.4));animation:dropFloat 2.8s ease-in-out infinite}
+.drop-chest-wrap{height:310px;display:grid;place-items:center}
+.drop-chest-img{display:block;width:min(110vw,520px);height:310px;object-fit:contain;filter:drop-shadow(0 15px 20px rgba(0,0,0,.4));animation:dropFloat 2.8s ease-in-out infinite}
 .drop-chest-body{position:absolute;left:2%;right:2%;bottom:0;height:112px;border:5px solid #dcb4ff;border-radius:18px 18px 28px 28px;background:linear-gradient(145deg,#f0d7ff 0%,#a64bd8 22%,#551078 55%,#26033f 100%);box-shadow:inset 0 7px 12px #fff8,inset 0 -12px 18px #160020}
 .drop-chest-lid{position:absolute;z-index:2;left:0;right:0;top:7px;height:48px;border:5px solid #e8caff;border-radius:18px 18px 10px 10px;background:linear-gradient(160deg,#f6e8ff,#bd7be8 38%,#6a2495 75%,#3b075b);transform:skewY(-2deg);box-shadow:inset 0 5px 8px #fff9,0 5px 10px #14001f}
 .drop-chest-band{position:absolute;z-index:3;top:5px;bottom:0;width:24px;border:3px solid #ead3ff;background:linear-gradient(90deg,#6e268e,#f0d5ff,#7a299d);box-shadow:0 0 8px #f4caff}
